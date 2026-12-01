@@ -661,7 +661,7 @@ $("#scn").value=S.scn;S.data=S.live?liveData():build(S.scn);
 var cnt=1;try{cnt=(parseInt(sessionStorage.getItem("arLoads")||"0",10)||0)+1;sessionStorage.setItem("arLoads",String(cnt))}catch(e){}
 S.loadNo=cnt;if(!S.live)$(".sample").textContent="SAMPLE DATA - concept J - load "+cnt;
 window.addEventListener("resize",scale);
-if(S.live){loadFeed();loadWeather();loadFact();setInterval(loadFeed,5*60*1000);setInterval(loadWeather,30*60*1000);setInterval(loadFact,6*36e5)}
+if(S.live){loadFeed();loadWeather();loadFact();setInterval(loadFeed,60*1000);setInterval(loadWeather,30*60*1000);setInterval(loadFact,6*36e5)}
 render();scale();
 var lastMin=-1;setInterval(function(){var m=now().getMinutes();if(m!==lastMin){lastMin=m;render()}},1000);
 window.__fit=function(){return $("#fitlog").textContent};
