@@ -661,7 +661,7 @@ function qParse(h){var el=document.createElement("div");el.innerHTML=h;var out=[
       if(t.length<45||t.length>130||QBAD.test(t)||!QLAT.test(t)||!/^[A-Z"“]/.test(t)||!/[.!?]["”]?$/.test(t))continue;
       if(/\.\.\.|\*|\bvariant\b|^quoted|as quoted|attributed|\bin\b.*\bquoted\b/i.test(src))continue;
       if((t.match(QENG)||[]).length<2)continue;
-      if(QNEVER.indexOf(t)>=0)continue;
+      if(QNEVER.indexOf(t)>=0)continue;if(/\.\.|\u2026|\[|\bwe\[/.test(t))continue;
       out.push(t)}}
   return out}
 function loadQuote(){var n=now(),key="arQuote"+n.getFullYear()+"-"+(n.getMonth()+1)+"-"+n.getDate();
