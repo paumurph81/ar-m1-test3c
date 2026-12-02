@@ -376,7 +376,7 @@ function render(){
   $(".clock").textContent=hm(n);
   $(".wx").innerHTML=D.st.wx==="OFFLINE"?'<div class="temp">Naas --</div><div class="src">Weather offline, last good '+hm(lastOk)+'</div>'
     :'<div><span class="temp">Naas 9&deg;C</span> <span class="f">(48&deg;F)</span></div><div class="src">Showers later - Open-Meteo '+hm(lastOk)+'</div>';
-  if(S.live){$(".facts").innerHTML=factHTML();$(".quote").innerHTML=quoteHTML()}else{
+  if(S.live){$(".facts").innerHTML=factHTML();$(".quote").innerHTML=quoteHTML();quoteRows()}else{
   $(".facts").innerHTML='<div class="fact"><span class="yr">YYYY</span>SAMPLE fact of the day, a longer single sentence of about one hundred and forty characters so that wrapping onto a second line is tested here.</div><div class="src">Source: Wikipedia On this day</div>';
   $(".quote").innerHTML='<span class="q">"SAMPLE quote placeholder of about ninety characters to test fit on this screen."</span><span class="src">- Author, Work (pending G-04 check)</span>';
   }
@@ -575,7 +575,12 @@ setInterval(function(){if(S.tab==="ov")return;
 
 /* ================= LIVE MODE ================= */
 var FEED_URL="https://script.google.com/macros/s/AKfycbxofgjTccXeTM6k6pNAPiEC88G4r5hSmIQFRjqhZS2cBf_oZIzyNgHgLelM9B7kF3-B/exec",CITY="Naas",LAT=53.2159,LON=-6.6669;
-var QUOTES=[["It is not that we have a short time to live, but that we waste a lot of it.","Seneca, On the Shortness of Life"],["Nothing will ever be attempted if all possible objections must first be overcome.","Samuel Johnson, Rasselas"],["Lost time is never found again.","Benjamin Franklin, Poor Richard's Almanack"],["Well begun is half done.","Aristotle, Politics (attributed)"]];
+var QAUTH=["Albert Einstein","Ralph Waldo Emerson","Taylor Swift","Mark Twain","Carl Sagan","Oscar Wilde","C. S. Lewis","Samuel Johnson","Bruce Lee","Marcus Aurelius","Bob Dylan","George Bernard Shaw","Richard Feynman","Jane Austen","Neil Gaiman","Benjamin Franklin","David Bowie","Winston Churchill","Terry Pratchett","Henry David Thoreau","Steve Jobs","Robert Louis Stevenson","Paul McCartney","Seneca the Younger","Bill Gates","George Eliot","Lionel Messi","Maya Angelou","Neil deGrasse Tyson","Mahatma Gandhi","John Lennon","Edmund Burke","Walt Whitman","Stephen Hawking","W. B. Yeats","Bob Marley","Abraham Lincoln","Jonathan Swift","Roald Dahl","A. A. Milne","Nelson Mandela"];
+var QNEVER=[];/* quotes the owner never wants shown: add exact text */
+var QBAD=/\b(kill|killed|killing|murder|suicide|rape|slave|slaves|slavery|hell|damn|sex|sexual|drunk|drunkard|whore|harlot|nigger|jew|jews|negro|savage|savages|hang|hanged|devil|bastard|idiot|stupid|death|die|dies|died|dead|dying|war|wars|gun|guns|bomb|nazi|nazis|god|gods|christ|lord|jesus|church|religion|religious|heaven|sin|sins|prayer|pray|hate|hatred|drug|drugs|cocaine|heroin|alcohol|whisky|whiskey|wine|beer|cigarette|cigarettes|tobacco|smoke|fuck|shit|ass|crap|hitler|terror|terrorist|prison|jail|blood|cruel|cruelty|poison|grave|funeral|widow|corpse|abortion|racist|racism|gay|politician|politicians|tax|taxes|republican|democrat|vote)\b/i;
+var QEXC=/disput|misattrib|about|see also|external|reference|further|note|unsourced|attributed|bibliograph|quotations?\s+by|dialogue|epigraph|poem|verse|lyric/i;
+var QLAT=/^[A-Za-z0-9 .,;:!?'"\u2018\u2019\u201C\u201D\u2013\u2014()\-]+$/;
+var QENG=/\b(the|and|of|to|is|a|in|it|that|you|are|we|be|for|not|with|your|can|will|have|who|what)\b/gi;
 function doy(d){return Math.floor((dayStart(d)-new Date(d.getFullYear(),0,0))/864e5)}
 function pd(s){var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2],0,0,0,0)}
 function parseTask(t,i,type){var title=t.t,crit=false,who="Me";
@@ -641,12 +646,41 @@ function loadFact(){var n=now(),key="arFact"+n.getFullYear()+"-"+(n.getMonth()+1
   try{var c=localStorage.getItem(key);if(c){S.fact=JSON.parse(c);return}}catch(e){}
   fetch("https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/"+p2(n.getMonth()+1)+"/"+p2(n.getDate()))
    .then(function(r){return r.json()}).then(function(j){
-     var ev=(j.events||[]).filter(function(e){return e.text&&e.text.length>=40&&e.text.length<=150&&e.year});
+     var FB=/\b(kill|killed|killing|killings|murder|murdered|massacre|massacres|slaughter|execute|executed|execution|assassinat\w*|suicide|bomb|bombs|bombing|bombed|attack|attacked|attacks|shot|shoots|shooting|terror\w*|hostage\w*|genocide|died|dies|death|deaths|dead|crash|crashes|crashed|disaster|explosion|explodes|fire|riot|riots|coup|invade|invades|invaded|invasion|war|wars|battle|battles|sinks|sank|drown\w*|famine|epidemic|plague|slave\w*|rape\w*|abduct\w*|kidnap\w*|torture\w*|prison\w*|arrest\w*|hang\w*|burn\w*)\b/i;var ev=(j.events||[]).filter(function(e){return e.text&&e.text.length>=40&&e.text.length<=150&&e.year&&!FB.test(e.text)});
      if(!ev.length)return;var e=ev[doy(n)%ev.length];S.fact={y:e.year,t:e.text};
      try{localStorage.setItem(key,JSON.stringify(S.fact))}catch(x){}render()}).catch(function(){})}
 function factHTML(){var f=S.fact;if(!f)return'<div class="fact"></div><div class="src">Fact of the day unavailable</div>';
   return'<div class="fact"><span class="yr">'+esc(f.y)+'</span>'+esc(f.t)+'</div><div class="src">Source: Wikipedia On this day</div>'}
-function quoteHTML(){var qq=QUOTES[doy(now())%QUOTES.length];return'<span class="q">"'+esc(qq[0])+'"</span><span class="src">- '+esc(qq[1])+' (pending G-04 check)</span>'}
+function qParse(h){var el=document.createElement("div");el.innerHTML=h;var out=[],sec="",root=el.querySelector(".mw-parser-output");if(!root)return out;
+  for(var k=0;k<root.children.length;k++){var n=root.children[k],hd=/^H[2-4]$/.test(n.tagName)||(n.classList&&n.classList.contains("mw-heading"));
+    if(hd){sec=(n.textContent||"").replace(/\[.*?\]/g,"").trim();continue}
+    if(n.tagName!=="UL"||QEXC.test(sec))continue;
+    for(var m=0;m<n.children.length;m++){var li=n.children[m];if(li.tagName!=="LI")continue;var sub=li.querySelector(":scope > ul");if(!sub)continue;
+      var c=li.cloneNode(true);var rm=c.querySelectorAll("ul,sup");for(var z=0;z<rm.length;z++)rm[z].remove();
+      var t=c.textContent.replace(/\s+/g," ").trim(),src=(sub.textContent||"").replace(/\s+/g," ").trim();
+      if(t.length<45||t.length>130||QBAD.test(t)||!QLAT.test(t)||!/^[A-Z"“]/.test(t)||!/[.!?]["”]?$/.test(t))continue;
+      if(/\.\.\.|\*|\bvariant\b|^quoted|as quoted|attributed|\bin\b.*\bquoted\b/i.test(src))continue;
+      if((t.match(QENG)||[]).length<2)continue;
+      if(QNEVER.indexOf(t)>=0)continue;
+      out.push(t)}}
+  return out}
+function loadQuote(){var n=now(),key="arQuote"+n.getFullYear()+"-"+(n.getMonth()+1)+"-"+n.getDate();
+  try{var c=localStorage.getItem(key);if(c){S.quote=JSON.parse(c);return}}catch(e){}
+  if(S.qBusy)return;S.qBusy=true;var d=doy(n),y=n.getFullYear(),N=QAUTH.length,tries=0;
+  (function next(){if(tries>=3){S.qBusy=false;S.quote={none:1,t:n.getTime()};render();return}
+    var a=QAUTH[(d-1+tries)%N];tries++;
+    fetch("https://en.wikiquote.org/w/api.php?action=parse&page="+encodeURIComponent(a.replace(/ /g,"_"))+"&prop=text&format=json&formatversion=2&redirects=1&origin=*")
+     .then(function(r){return r.json()}).then(function(j){
+        var q=j.parse?qParse(j.parse.text):[];if(!q.length){next();return}
+        var t=q[(Math.floor((d-1)/N)+y*7)%q.length];S.quote={t:t,a:a};S.qBusy=false;
+        try{localStorage.setItem(key,JSON.stringify(S.quote))}catch(x){}render()})
+     .catch(function(){S.qBusy=false;S.quote=null;render()})})()}
+function quoteHTML(){var q=S.quote;if(!q||q.none)return'<span class="q">Quote unavailable</span><span class="src">Wikiquote</span>';
+  return'<span class="q">"'+esc(q.t)+'"</span><span class="src">- '+esc(q.a)+', Wikiquote</span>'}
+function quoteRows(){var scr=$("#screen");if(!scr||!S.live)return;
+  var two=S.quote&&!S.quote.none&&S.quote.t.length>92&&!scr.classList.contains("tabbed");
+  scr.style.gridTemplateRows=two?"46px 34px 36px minmax(0,1fr) 38px":"";
+  $(".quote").style.lineHeight=two?"1.12":"";$(".quote").style.fontSize=two?"11.5px":""}
 
 /* boot */
 var q=new URLSearchParams(location.search);
@@ -661,7 +695,7 @@ $("#scn").value=S.scn;S.data=S.live?liveData():build(S.scn);
 var cnt=1;try{cnt=(parseInt(sessionStorage.getItem("arLoads")||"0",10)||0)+1;sessionStorage.setItem("arLoads",String(cnt))}catch(e){}
 S.loadNo=cnt;if(!S.live)$(".sample").textContent="SAMPLE DATA - concept J - load "+cnt;
 window.addEventListener("resize",scale);
-if(S.live){loadFeed();loadWeather();loadFact();setInterval(loadFeed,60*1000);setInterval(loadWeather,30*60*1000);setInterval(loadFact,6*36e5)}
+if(S.live){loadFeed();loadWeather();loadFact();loadQuote();setInterval(loadQuote,36e5);setInterval(loadFeed,60*1000);setInterval(loadWeather,30*60*1000);setInterval(loadFact,6*36e5)}
 render();scale();
 var lastMin=-1;setInterval(function(){var m=now().getMinutes();if(m!==lastMin){lastMin=m;render()}},1000);
 window.__fit=function(){return $("#fitlog").textContent};
